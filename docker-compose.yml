@@ -9,13 +9,14 @@ services:
       - ./angie.conf:/etc/angie/angie.conf
       - ./options-ssl-angie.conf:/etc/angie/options-ssl-angie.conf
       - ./acme/:/var/lib/angie/acme/
+      - ./html/:/usr/share/angie/html:ro # Добавлено для своей заглушки
     networks:
       - 3x-ui-aio-network
     restart: unless-stopped
 
   3x-ui:
     image: ghcr.io/mhsanaei/3x-ui:latest
-    #2.9.4
+    # 2.9.4
     container_name: 3x-ui
     volumes:
       - ./db/:/etc/x-ui/
@@ -28,13 +29,13 @@ services:
       - 3x-ui-aio-network
     restart: unless-stopped
 
-  authorization-stub:
-    image: ampetelin/authorization-stub:latest
-    container_name: authorization-stub
-    command: waitress-serve --listen=*:5000 app:app
-    networks:
-      - 3x-ui-aio-network
-    restart: unless-stopped
+  # authorization-stub:
+  #   image: ampetelin/authorization-stub:latest
+  #   container_name: authorization-stub
+  #   command: waitress-serve --listen=*:5000 app:app
+  #   networks:
+  #     - 3x-ui-aio-network
+  #   restart: unless-stopped
 
 networks:
   3x-ui-aio-network:
