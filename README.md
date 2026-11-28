@@ -48,7 +48,7 @@ curl -fsSL https://get.docker.com | sh
 ### 3. Клонируйте репозиторий
 
 ```bash
-git clone https://github.com//slaiddd/3x-ui-aio.git && cd 3x-ui-aio
+git clone https://github.com/slaiddd/3x-ui-aio.git && cd 3x-ui-aio
 ```
 
 ### 4. Отредактируйте файл `angie.conf`
