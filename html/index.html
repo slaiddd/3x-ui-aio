@@ -1,0 +1,145 @@
+user  angie;
+worker_processes  auto;
+worker_rlimit_nofile 65536;
+
+error_log  /var/log/angie/error.log notice;
+pid        /run/angie/angie.pid;
+
+events {
+    worker_connections  65536;
+}
+
+stream {
+    map $ssl_preread_server_name $name {
+        media.4534535.xyz 3x_ui_panel;
+        cloud.4534535.xyz xray;
+    }
+
+    upstream 3x_ui_panel {
+        server angie:1443;
+    }
+
+    upstream xray {
+        server 3x-ui:443;
+    }
+
+    server {
+        listen 443;
+        ssl_preread on;
+        proxy_pass $name;
+        proxy_protocol on;
+    }
+}
+
+http {
+    include       /etc/angie/mime.types;
+    default_type  application/octet-stream;
+
+    log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
+                      '$status $body_bytes_sent "$http_referer" '
+                      '"$http_user_agent" "$http_x_forwarded_for"';
+
+    log_format extended '$remote_addr - $remote_user [$time_local] "$request" '
+                        '$status $body_bytes_sent "$http_referer" rt="$request_time" '
+                        '"$http_user_agent" "$http_x_forwarded_for" '
+                        'h="$host" sn="$server_name" ru="$request_uri" u="$uri" '
+                        'ucs="$upstream_cache_status" ua="$upstream_addr" us="$upstream_status" '
+                        'uct="$upstream_connect_time" urt="$upstream_response_time"';
+
+    access_log /var/log/angie/access.log main;
+
+    sendfile on;
+
+    keepalive_timeout 65;
+
+    resolver 1.1.1.1 8.8.8.8 ipv6=off;
+    acme_client acme_panel https://acme-v02.api.letsencrypt.org/directory;
+    acme_client acme_stub https://acme-v02.api.letsencrypt.org/directory;
+
+    upstream 3x_ui_panel {
+        server 3x-ui:2053;
+    }
+
+    upstream 3x_ui_sub {
+        server 3x-ui:2096;
+    }
+
+    upstream authorization_stub {
+        server authorization-stub:5000;
+    }
+
+    server {
+        listen 1443 ssl proxy_protocol;
+        server_name media.4534535.xyz;
+
+        http2 on;
+
+        set_real_ip_from 172.0.0.0/8;
+        real_ip_header proxy_protocol;
+
+        location / {
+            proxy_pass http://3x_ui_panel/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "upgrade";
+        }
+
+        location /sub/ {
+            proxy_pass http://3x_ui_sub/sub/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /sub/clash/ {
+            proxy_pass http://3x_ui_sub/clash/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        acme acme_panel;
+        ssl_certificate $acme_cert_acme_panel;
+        ssl_certificate_key $acme_cert_key_acme_panel;
+        include /etc/angie/options-ssl-angie.conf;
+    }
+
+    server {
+        listen 2443 ssl proxy_protocol;
+        server_name cloud.4534535.xyz;
+
+        http2 on;
+
+        set_real_ip_from 172.0.0.0/8;
+        real_ip_header proxy_protocol;
+
+        location / {
+            proxy_pass http://authorization_stub/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        acme acme_stub;
+        ssl_certificate $acme_cert_acme_stub;
+        ssl_certificate_key $acme_cert_key_acme_stub;
+        include /etc/angie/options-ssl-angie.conf;
+    }
+
+    server {
+        listen 80;
+        server_name media.4534535.xyz cloud.4534535.xyz;
+
+        location / {
+            return 301 https://$host$request_uri;
+        }
+    }
+}
