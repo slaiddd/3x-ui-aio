@@ -114,7 +114,7 @@
     <div class="title-wrapper">
         <h2 id="welcome-text">Welcome</h2>
     </div>
-    <form id="login-form">
+    <form action="/login" method="POST">
         <div class="input-group">
             <span class="icon">&#128100;</span>
             <input type="text" id="username" name="username" placeholder="Username" required>
@@ -147,12 +147,10 @@
 
     setInterval(changeGreeting, 3000);
 
-    document.getElementById("login-form").addEventListener("submit", function (e) {
-        e.preventDefault();
-        const flash = document.getElementById("flash-messages");
-        flash.innerHTML = '<p class="error">Invalid username or password</p>';
-        document.getElementById("password").value = "";
-    });
+    if (new URLSearchParams(window.location.search).has("error")) {
+        document.getElementById("flash-messages").innerHTML =
+            '<p class="error">Invalid username or password</p>';
+    }
 </script>
 </body>
 </html>
