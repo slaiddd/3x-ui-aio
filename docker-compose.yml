@@ -14,7 +14,8 @@ services:
     restart: unless-stopped
 
   3x-ui:
-    image: ghcr.io/mhsanaei/3x-ui:2.9.4
+    image: ghcr.io/mhsanaei/3x-ui:latest
+    #2.9.4
     container_name: 3x-ui
     volumes:
       - ./db/:/etc/x-ui/
