@@ -9,15 +9,17 @@ services:
       - ./angie.conf:/etc/angie/angie.conf
       - ./options-ssl-angie.conf:/etc/angie/options-ssl-angie.conf
       - ./acme/:/var/lib/angie/acme/
-      - ./html/:/usr/share/angie/html:ro # Добавлено для своей заглушки
+      - ./html/:/usr/share/angie/html:ro
     networks:
       - 3x-ui-aio-network
     restart: unless-stopped
 
   3x-ui:
     image: ghcr.io/mhsanaei/3x-ui:latest
-    # 2.9.4
     container_name: 3x-ui
+    depends_on:
+      warp:
+        condition: service_healthy
     volumes:
       - ./db/:/etc/x-ui/
       - 3x-ui-aio-volume:/app/bin/
@@ -41,11 +43,13 @@ services:
   #   image: caomingjun/warp:latest
   #   container_name: warp
   #   restart: unless-stopped
-  #   mem_limit: 128m
+  #   mem_limit: 256m
+  #   labels:
+  #     - "autoheal=true"
   #   device_cgroup_rules:
   #     - 'c 10:200 rwm'
   #   environment:
-  #     - WARP_SLEEP=2
+  #     - WARP_SLEEP=5
   #   cap_add:
   #     - MKNOD
   #     - AUDIT_WRITE
@@ -57,10 +61,26 @@ services:
   #     - ./warp_data:/var/lib/cloudflare-warp
   #   ports:
   #     - "127.0.0.1:1080:1080"
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "curl -fsS -x socks5h://127.0.0.1:1080 --max-time 8 https://www.cloudflare.com/cdn-cgi/trace | grep -qE 'warp=(on|plus)'"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+  #     start_period: 15s
   #   networks:
   #     3x-ui-aio-network:
   #       ipv4_address: 172.25.0.100
   #       ipv6_address: fd00:172:25::100
+
+  # autoheal:
+  #   image: willfarrell/autoheal:latest
+  #   container_name: autoheal
+  #   restart: unless-stopped
+  #   environment:
+  #     - AUTOHEAL_CONTAINER_LABEL=autoheal
+  #     - AUTOHEAL_INTERVAL=15
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
 
 networks:
   3x-ui-aio-network:
